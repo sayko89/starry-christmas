@@ -3,20 +3,20 @@
 </p>
 
 <p align="center">
-  <b>A Christmas card made of the real night sky over your city at midnight — every star where it really is, named.</b><br>
-  <i>Şehrinin üzerindeki gerçek gökyüzü, Noel gecesi tam gece yarısı — her yıldız gerçek yerinde, adıyla.</i>
+  <b>A starry advent post box: 24 letters for December, each with your note and the real night sky over their city that evening.</b><br>
+  <i>Yıldızlı advent posta kutusu: Aralık'ın her günü için bir mektup — senin notun ve o akşam şehrinin üzerindeki gerçek gökyüzü.</i>
 </p>
 
 <p align="center">
-  <a href="https://sayko89.github.io/starry-christmas/"><img alt="Live: make a card" src="https://img.shields.io/badge/live-make%20a%20card-c8102e?style=flat-square"></a>
+  <a href="https://sayko89.github.io/starry-christmas/"><img alt="Live: write the letters" src="https://img.shields.io/badge/live-write%20the%20letters-c8102e?style=flat-square"></a>
   <img alt="Stars: 61,816" src="https://img.shields.io/badge/stars-61%2C816-1f6b45?style=flat-square">
   <img alt="Milky Way: Gaia EDR3" src="https://img.shields.io/badge/Milky%20Way-Gaia%20EDR3-b8862f?style=flat-square">
-  <img alt="Tests: 11 passing" src="https://img.shields.io/badge/tests-11%20passing-1f6b45?style=flat-square">
+  <img alt="Tests: 17 passing" src="https://img.shields.io/badge/tests-17%20passing-1f6b45?style=flat-square">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-c8102e?style=flat-square">
 </p>
 
 <p align="center">
-  <a href="https://sayko89.github.io/starry-christmas/"><b>Make a card</b></a> &nbsp;·&nbsp;
+  <a href="https://sayko89.github.io/starry-christmas/"><b>Write the letters</b></a> &nbsp;·&nbsp;
   <a href="#how-the-sky-is-computed">How it works</a> &nbsp;·&nbsp;
   <a href="#run-it-locally">Run it locally</a>
 </p>
@@ -39,6 +39,20 @@
    Year's Eve). Stars, planets, the Moon and the constellations are named; the brightest star or
    planet of the night is marked as **your Christmas star**; a panel shows the numbers behind it.
 4. **The card.** The greeting is written underneath. Download it as a PNG or share a link.
+
+### The advent post box
+
+Inspired by advent post boxes, the main flow is now a December of letters:
+
+| Who | What happens |
+|---|---|
+| **Sender** | Answers three questions (who, which city, whose name to sign), then sits at a *writing desk* of 24 airmail envelopes, one per day from 1 to 24 December. Tapping an envelope opens a lined letter for that day's note (up to 280 characters). Envelopes left empty get a warm ready-made note. *Preview* shows the box exactly as the recipient will see it; *Create the link* packs everything into one link. Drafts are kept on the device. |
+| **Recipient** | Opens the link, flies down the Christmas street, and finds a red pillar post box with 24 envelopes. Each one unlocks on its own day by the recipient's calendar; until then it stays sealed and grey. Opening a letter unfolds the note, signed by the sender, with *what is in that night's sky* over their city at 21:00: the Moon's phase (drawn), how much of it is lit and where it is, the brightest light of the night, and how many stars the eye can see. *Look at the sky* turns the camera to that very sky, names and all, with the letter written underneath; it downloads as a PNG. The 24th letter is the sky of Christmas midnight. |
+
+No account and no server: the notes are compressed (deflate) into the part of the link after `#`,
+which browsers never send to a server. 24 full notes still fit in a link of about 3,000 characters.
+Opened letters are remembered on the recipient's device. Old card links (`?place=…`) still open as
+single cards.
 
 <p align="center">
   <img src="assets/card-samsun.jpg" alt="Downloaded card for Samsun, Türkiye, 25 December 2026 at midnight: the real sky with Jupiter in Leo marked as the Christmas star, Mars below, constellation lines in gold; 'Mutlu Noeller' in gold script at the bottom with the name, message, place, date and coordinates." width="360">
@@ -104,11 +118,12 @@ picture there. The Moon's phase and the planets come from
 
 ### Tested against known answers
 
-`npm test` (11 tests) checks the formulas against the worked examples in Meeus (sidereal time,
+`npm test` (17 tests) checks the formulas against the worked examples in Meeus (sidereal time,
 precession) and against Astronomy Engine, an independent full-precision library: for six bright stars
 seen from Samsun, New York, Sydney and Tromsø, the positions agree to within **0.05°**, a tenth of the
 Moon's width. It also checks that the packed 61,816-star file decodes correctly (Sirius first,
-Betelgeuse red, Rigel blue).
+Betelgeuse red, Rigel blue), and that a post box survives the trip through its link, that empty
+days get ready-made notes and that each letter unlocks on the right day.
 
 <br>
 
@@ -120,7 +135,9 @@ Betelgeuse red, Rigel blue).
 | [`js/astro.js`](js/astro.js) | Time zones, sidereal time, precession, altitude/azimuth, star colours |
 | [`js/sky.js`](js/sky.js) | What is above the horizon from one place at one moment: stars, Moon, planets, galactic latitude |
 | [`js/intro.js`](js/intro.js) | The 3D scene: the town, the real sky and its names, the camera, the PNG still |
-| [`js/quiz.js`](js/quiz.js) | The welcome line and the four questions, with letters falling like snow |
+| [`js/quiz.js`](js/quiz.js) | The welcome line and the three questions, with letters falling like snow |
+| [`js/advent.js`](js/advent.js) | The post box itself: ready-made notes, which day's sky, when a letter unlocks, packing it into a link, envelopes |
+| [`js/postbox.js`](js/postbox.js) | The writing desk, the recipient's post box, the letters and their night-sky facts |
 | [`js/app.js`](js/app.js) | The flow, framing, data panel, edit panel, Turkish/English text, sharing |
 | [`js/finale.js`](js/finale.js) | Draws the names, numbers and words onto the PNG |
 | [`tools/build_data.py`](tools/build_data.py) | Builds `data/` from the open catalogues, including the packed `stars-deep.bin` |
@@ -157,6 +174,7 @@ python3 tools/build_data.py path/to/d3-celestial/data path/to/city-timezones/dat
 
 ## Ideas for later
 
+- [ ] A New Year countdown box (the last week of December)
 - [ ] Any date and time, not only Christmas and New Year
 - [ ] Deep-sky objects (nebulae, clusters) with names
 - [ ] A short video of the flight to share

@@ -2,6 +2,8 @@ import { zonedTime } from './astro.js';
 import { computeSky, loadData } from './sky.js';
 import { Q, runQuiz, snowText } from './quiz.js';
 import { drawFinale } from './finale.js';
+import { DAYS, boxYear, decodeBox, skyMoment } from './advent.js';
+import { P, createPostBox, loadDraft } from './postbox.js';
 
 const T = {
   tr: {
@@ -30,6 +32,7 @@ const T = {
     star: (n, kind) => (kind === 'planet' ? `Gecenin en parlak ışığı: ${n}` : `Gecenin Noel yıldızı: ${n}`),
     credit: 'Yıldızlar: HYG (Hipparcos, Yale, Gliese) · Samanyolu: Gaia EDR3, Kevinmloch (CC BY-SA) · Ay ve gezegenler: astronomy-engine',
     replay: 'Baştan izle',
+    toBox: 'Posta kutusuna dön',
   },
   en: {
     name: 'To', namePh: 'Dear Emma', message: 'Message', city: 'City', cityPh: 'Search a city…',
@@ -57,6 +60,7 @@ const T = {
     star: (n, kind) => (kind === 'planet' ? `Brightest light of the night: ${n}` : `Your Christmas star: ${n}`),
     credit: 'Stars: HYG (Hipparcos, Yale, Gliese) · Milky Way: Gaia EDR3, Kevinmloch (CC BY-SA) · Moon and planets: astronomy-engine',
     replay: 'Watch again',
+    toBox: 'Back to the post box',
   },
 };
 
@@ -87,8 +91,21 @@ const state = {
   lines: params.get('lines') !== '0',
   names: params.get('names') !== '0',
   placeChosen: shared,
+  from: '',
+  notes: Array(DAYS).fill(''),
+  view: null,             // { box, day }: the sky of one advent letter
 };
 if (!state.year) state.year = defaultYear(state.occasion);
+
+// an advent post box arrives in the link's hash: #b=...
+const boxCode = location.hash.startsWith('#b=') ? location.hash.slice(3) : '';
+const draft = !shared && !boxCode ? loadDraft() : null;
+if (draft) {
+  state.name = draft.to || '';
+  state.from = draft.from || '';
+  if (Array.isArray(draft.notes)) state.notes = Array.from({ length: DAYS }, (_, i) => draft.notes[i] || '');
+}
+let postbox = null;
 
 let catalogue = null;
 const cityIndex = new Map();
@@ -100,22 +117,49 @@ let finaleShown = false;
 const t = () => T[state.lang];
 
 function moment() {
-  return state.occasion === 'newyear' ? { y: state.year, m: 1, d: 1 } : { y: state.year, m: 12, d: 25 };
+  if (state.view) return skyMoment(state.view.box, state.view.day);
+  return state.occasion === 'newyear' ? { y: state.year, m: 1, d: 1, h: 0, min: 0 } : { y: state.year, m: 12, d: 25, h: 0, min: 0 };
 }
 
+const hhmm = ({ h, min }) => `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+
 function computeCurrentSky() {
-  const { y, m, d } = moment();
-  sky = computeSky({ date: zonedTime(y, m, d, 0, 0, state.tz), lat: state.lat, lon: state.lon }, catalogue);
+  const { y, m, d, h, min } = moment();
+  sky = computeSky({ date: zonedTime(y, m, d, h, min, state.tz), lat: state.lat, lon: state.lon }, catalogue);
   return sky;
 }
 
+/** The sky of one advent letter (for the facts on the letter itself). */
+function letterSky(box, day) {
+  const at = skyMoment(box, day);
+  const s = computeSky({ date: zonedTime(at.y, at.m, at.d, at.h, at.min, box.tz), lat: box.lat, lon: box.lon }, catalogue);
+  return { sky: s, time: hhmm(at) };
+}
+
+const dirOf = (az) => t().dirs[Math.round((((az % 360) + 360) % 360) / 45) % 8];
+
 function cardText() {
   const L = t();
-  const { y, m, d } = moment();
+  const at = moment();
+  const { y, m, d } = at;
   const day = new Intl.DateTimeFormat(state.lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(Date.UTC(y, m - 1, d)));
   const coord = `${Math.abs(state.lat).toFixed(2)}°${L.ns[state.lat >= 0 ? 0 : 1]} ${Math.abs(state.lon).toFixed(2)}°${L.ew[state.lon >= 0 ? 0 : 1]}`;
   const b = sky?.brightest;
+  if (state.view) {
+    const { box, day: n } = state.view;
+    const A = P[state.lang];
+    const own = (box.notes[n - 1] || '').trim();
+    return {
+      lang: state.lang,
+      greeting: n === DAYS ? A.christmas : A.dayName(n),
+      name: A.dear(box.to),
+      message: `${own || noteDefault(box, n)}${box.from ? `  — ${box.from}` : ''}`,
+      place: box.place,
+      when: `${day} · ${hhmm(at)} · ${coord}`,
+      star: b ? L.star(state.lang === 'tr' ? b.tr : b.name, n === DAYS ? b.kind : 'planet') : '',
+    };
+  }
   return {
     lang: state.lang,
     greeting: state.greeting || L.greet[state.occasion],
@@ -132,6 +176,10 @@ function cardText() {
  * would show in the sky above the words: the Christmas star (required), the Moon, and how much of
  * the Milky Way. The best one wins. Returns the azimuth and the camera's pitch.
  */
+function noteDefault(box, n) {
+  return P[box.lang === 'en' ? 'en' : 'tr'].notePh(n);
+}
+
 function viewTarget(s, bottom = null) {
   const D = Math.PI / 180;
   const aspect = innerWidth / innerHeight;
@@ -271,6 +319,11 @@ async function showFinale({ fresh = true } = {}) {
   updateURL();
   computeCurrentSky();
   const finale = $('finale');
+  const advent = !!state.view;
+  $('to-box').hidden = !advent;
+  $('share').hidden = advent;
+  $('edit').hidden = advent;
+  $('download').className = advent ? 'secondary' : 'primary';
   if (!intro) { // no 3D: just the words
     fillFinaleText(false);
     $('download').hidden = true;
@@ -327,7 +380,7 @@ function refreshWords() {
 }
 
 function updateURL() {
-  if (!finaleShown) return;
+  if (!finaleShown || state.view || boxCode) return;
   const p = new URLSearchParams({
     lang: state.lang, place: state.place, lat: (+state.lat).toFixed(3), lon: (+state.lon).toFixed(3), tz: state.tz,
     occ: state.occasion, year: state.year,
@@ -358,6 +411,7 @@ function translate() {
   document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === state.lang));
   document.querySelectorAll('[data-q]').forEach((el) => { el.textContent = Q[state.lang][el.dataset.q]; });
   $('replay').href = `./?lang=${state.lang}`;
+  postbox?.refresh();
   $('toggle-words').textContent = $('stage').classList.contains('words-hidden') ? L.showWords : L.hideWords;
 }
 
@@ -398,11 +452,12 @@ function download() {
   const W = 1200, H = 1800;
   const shot = intro.snapshot(W, H);
   drawFinale(shot.canvas.getContext('2d'), W, H, shot.labels, { ...cardText(), info: infoLines() });
+  const tag = state.view ? `advent-${state.view.day}` : String(state.year);
   const slug = state.place.split(',')[0].toLocaleLowerCase('tr').normalize('NFKD').replace(/[^a-z0-9]+/g, '-');
   shot.canvas.toBlob((blob) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `starry-christmas-${slug}-${state.year}.png`;
+    a.download = `starry-christmas-${slug}-${tag}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }, 'image/png');
@@ -465,6 +520,7 @@ function bind() {
     $('toggle-words').textContent = hidden ? t().showWords : t().hideWords;
     fitLabels();
   });
+  on('to-box', 'click', backToBox);
   on('drawer-close', 'click', () => { $('drawer').hidden = true; $('stage').classList.remove('editing'); });
 }
 
@@ -492,6 +548,23 @@ async function startStage() {
   stage.hidden = false;
   document.body.classList.add('ready');
   const skip = $('skip');
+  let box = null;
+  if (boxCode) {
+    try {
+      box = await decodeBox(boxCode);
+      Object.assign(state, { lang: ['tr', 'en'].includes(params.get('lang')) ? params.get('lang') : box.lang === 'en' ? 'en' : 'tr', name: box.to, from: box.from, place: box.place,
+        lat: box.lat, lon: box.lon, tz: box.tz, year: box.year, placeChosen: true });
+      translate();
+    } catch (err) {
+      console.warn('Bad box link:', err);
+    }
+  }
+  postbox = createPostBox({
+    root: stage, state, lang: () => state.lang, year: () => boxYear(now()),
+    letterSky, dirOf, now,
+    onLook(b, day) { state.view = { box: b, day }; showFinale({ fresh: true }); },
+    onBackground(b, day) { backgroundSky(b, day); },
+  });
   quiz = runQuiz(stage, {
     lang: () => state.lang,
     state,
@@ -500,29 +573,78 @@ async function startStage() {
     defaultMessage: () => t().defaultMsg[state.occasion],
     locate: (cb) => locate(cb),
     onDone() {
-      if (!params.get('year')) state.year = defaultYear(state.occasion);
       fillForm();
       setTimeout(() => { $('quiz').hidden = true; }, 400);
-      showFinale();
+      backgroundSky({ year: boxYear(now()) }, 1);
+      setTimeout(() => postbox.showDesk(), 420);
     },
   });
   try {
     const { createIntro } = await import('./intro.js');
-    intro = createIntro($('sky3d'), { reducedMotion: reduceMotion, labelRoot: $('sky-labels'), startAtEnd: shared });
+    intro = createIntro($('sky3d'), { reducedMotion: reduceMotion, labelRoot: $('sky-labels'), startAtEnd: shared || params.has('skip') });
     // the sky during the flight is already the real one, for the default place and night
     intro.setSky(computeCurrentSky(), { ...skyOptions(), fade: false });
     skip.addEventListener('click', () => intro.skip());
     intro.onEnd(() => {
       skip.classList.add('gone');
       if (shared) showFinale({ fresh: false });
-      else setTimeout(() => quiz.showWelcome(), reduceMotion ? 0 : 400);
+      else setTimeout(() => welcomeFor(box), reduceMotion ? 0 : 400);
     });
   } catch (err) {
     console.warn('3D scene unavailable:', err);
     skip.classList.add('gone');
     stage.classList.add('no-webgl');
-    quiz.showWelcome();
+    welcomeFor(box);
   }
+}
+
+/** The recipient's welcome opens their post box; everyone else gets the questions. */
+function welcomeFor(box) {
+  if (boxCode && !box) { postbox.badLink(); return; }
+  if (!box) { quiz.showWelcome(); return; }
+  quiz.showWelcome({
+    text: () => {
+      const A = P[state.lang];
+      return state.lang === 'tr'
+        ? { kicker: `${A.month} ${box.year}`, headline: box.to ? `${box.to}, sana 24 mektup var.` : 'Sana 24 mektup var.',
+          sub: `${box.from || 'Biri'} her gün için bir not ve o gecenin gökyüzünü bıraktı. Her mektup kendi gününde açılır.`,
+          start: 'Posta kutumu aç' }
+        : { kicker: `${A.month} ${box.year}`, headline: box.to ? `${box.to}, you have 24 letters.` : 'You have 24 letters.',
+          sub: `${box.from || 'Someone'} left a note and that night’s sky for every day. Each letter opens on its own day.`,
+          start: 'Open my post box' };
+    },
+    onStart: () => postbox.openBox(box, { code: boxCode }),
+  });
+}
+
+/** Today, or ?now=YYYY-MM-DD to try the box on another day. */
+function now() {
+  const p = params.get('now');
+  if (p && /^\d{4}-\d{2}-\d{2}$/.test(p)) { const [y, m, d] = p.split('-').map(Number); return new Date(y, m - 1, d, 12); }
+  return new Date();
+}
+
+/** A letter's sky, quietly, behind the post box or the writing desk. */
+function backgroundSky(box, day) {
+  state.view = { box, day };
+  computeCurrentSky();
+  if (!intro) return;
+  intro.setMarks({ shown: false });
+  intro.setSky(sky, { ...skyOptions(), fade: true });
+  intro.setGain(small() ? 1.4 : 1);
+  const target = viewTarget(sky, 0.9);
+  lastView = target;
+  intro.turnTo(target.az, target.alt, reduceMotion ? 0.1 : 4);
+}
+
+/** From a letter's sky back to the post box (or the writing desk, when previewing). */
+function backToBox() {
+  const finale = $('finale');
+  finale.classList.remove('shown');
+  finale.hidden = true;
+  $('stage').classList.remove('finale-on', 'info-on', 'words-hidden');
+  intro?.setMarks({ shown: false });
+  postbox.back();
 }
 
 start();

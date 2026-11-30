@@ -105,7 +105,7 @@ export function computeSky({ date, lat, lon }, catalogue = data, Astronomy = glo
     }
     sun = place('Sun');
     const m = place('Moon');
-    if (m.alt > -1) moon = { ...m, fraction: Astronomy.Illumination('Moon', date).phase_fraction };
+    moon = { ...m, fraction: Astronomy.Illumination('Moon', date).phase_fraction, phase: Astronomy.MoonPhase(date) };
   }
 
   // "Your Christmas star": the brightest star or planet above 10° (the Moon doesn't count).

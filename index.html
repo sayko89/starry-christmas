@@ -36,7 +36,7 @@
     </div>
 
     <form id="quiz" class="screen" hidden onsubmit="return false">
-      <div class="ornaments" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="ornaments" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2 id="q-title" class="snowy"></h2>
       <div class="xmas-rule" aria-hidden="true"><i class="red"></i><i class="gold"></i><i class="green"></i></div>
       <p id="q-hint" class="sub"></p>
@@ -63,7 +63,8 @@
         <p id="f-star" class="f-star"></p>
       </div>
       <div class="f-actions">
-        <button type="button" id="download" class="primary" data-t="download"></button>
+        <button type="button" id="to-box" class="primary" data-t="toBox" hidden></button>
+        <button type="button" id="download" class="secondary" data-t="download"></button>
         <button type="button" id="share" class="secondary" data-t="share"></button>
         <button type="button" id="edit" class="secondary" data-t="edit"></button>
         <button type="button" id="toggle-words" class="secondary ghost"></button>

@@ -1,35 +1,33 @@
-// The welcome screen and the four questions shown over the starry sky.
+// The welcome screen and the questions shown over the starry sky.
 // Each question arrives letter by letter, drifting down like snowflakes.
 
 const QUICK_CITIES = ['İstanbul', 'Ankara', 'İzmir', 'Samsun'];
 
 export const Q = {
   tr: {
-    kicker: (y) => `Noel ${y}`,
-    headline: 'Bu Noel, ona gökyüzünü hediye et.',
-    sub: 'Sevdiğin birinin şehrinin üzerindeki gerçek yıldızlarla, ona özel bir Noel kartı.',
-    start: 'Başla', skip: 'Geç', back: 'Geri', next: 'Devam', finish: 'Kartımı oluştur',
+    kicker: (y) => `Aralık ${y}`,
+    headline: 'Bu Aralık, ona her gün bir gökyüzü gönder.',
+    sub: '24 mektup: her birinde senin notun ve o gece şehrinin üzerindeki gerçek yıldızlar.',
+    start: 'Başla', skip: 'Geç', back: 'Geri', next: 'Devam', finish: 'Mektupları yazmaya geç',
     steps: [
-      { q: 'Bu kartı kime hazırlıyoruz?', hint: 'Boş da bırakabilirsin.' },
+      { q: 'Mektuplar kime gidecek?', hint: 'Mektuplarda "Sevgili …" diye başlayacak.' },
       { q: 'Hangi şehrin gökyüzü olsun?', hint: 'Listeden seç ya da konumunu kullan.' },
-      { q: 'Hangi gece?', hint: 'Tam gece yarısındaki gökyüzü çizilecek.' },
-      { q: 'Ona ne söylemek istersin?', hint: 'Kartın altına yazılacak.' },
+      { q: 'Mektupların altına hangi isim yazılsın?', hint: 'Senin adın.' },
     ],
-    christmas: ['Noel gecesi', '25 Aralık · 00:00'], newyear: ['Yılbaşı gecesi', '1 Ocak · 00:00'],
+    placeholders: ['Ayşe', 'Şehir ara…', 'Mehmet'],
     locate: 'Konumumu kullan', pickCity: 'Listeden bir şehir seç.',
   },
   en: {
-    kicker: (y) => `Christmas ${y}`,
-    headline: 'This Christmas, give them the sky.',
-    sub: 'A card made of the real stars above the city of someone you love.',
-    start: 'Start', skip: 'Skip', back: 'Back', next: 'Next', finish: 'Make my card',
+    kicker: (y) => `December ${y}`,
+    headline: 'This December, send them a sky every day.',
+    sub: '24 letters: each one with your note and the real stars over their city that night.',
+    start: 'Start', skip: 'Skip', back: 'Back', next: 'Next', finish: 'Write the letters',
     steps: [
-      { q: 'Who is this card for?', hint: 'You can leave it empty.' },
+      { q: 'Who are the letters for?', hint: 'Each letter will begin "Dear …".' },
       { q: "Whose city's sky should it be?", hint: 'Pick from the list or use your location.' },
-      { q: 'Which night?', hint: 'We draw the sky at exactly midnight.' },
-      { q: 'What would you like to tell them?', hint: 'It goes at the bottom of the card.' },
+      { q: 'Whose name goes at the bottom?', hint: 'Yours.' },
     ],
-    christmas: ['Christmas night', '25 Dec · 00:00'], newyear: ["New Year's Eve", '1 Jan · 00:00'],
+    placeholders: ['Emma', 'Search a city…', 'James'],
     locate: 'Use my location', pickCity: 'Pick a city from the list.',
   },
 };
@@ -79,12 +77,16 @@ export function runQuiz(root, ctx) {
   const next = $('#q-next', root);
   const dots = [...root.querySelectorAll('.ornaments i')];
 
-  function showWelcome() {
+  let custom = null; // a different welcome (the recipient's), with its own start button
+
+  function showWelcome(opts = custom) {
+    custom = opts;
     const l = L();
-    $('#w-kicker', root).textContent = l.kicker(ctx.year());
-    snowText($('#w-title', root), l.headline, { delay: 0.2 });
-    $('#w-sub', root).textContent = l.sub;
-    $('#w-start', root).textContent = l.start;
+    const w = opts ? opts.text() : { kicker: l.kicker(ctx.year()), headline: l.headline, sub: l.sub, start: l.start };
+    $('#w-kicker', root).textContent = w.kicker;
+    snowText($('#w-title', root), w.headline, { delay: 0.2 });
+    $('#w-sub', root).textContent = w.sub;
+    $('#w-start', root).textContent = w.start;
     welcome.hidden = false;
     welcome.classList.remove('leaving');
     requestAnimationFrame(() => welcome.classList.add('shown'));
@@ -116,17 +118,18 @@ export function runQuiz(root, ctx) {
     dots.forEach((d, i) => d.classList.toggle('done', i <= step));
     back.textContent = l.back;
     back.hidden = step === 0;
-    next.textContent = step === 3 ? l.finish : l.next;
+    const last = l.steps.length - 1;
+    next.textContent = step === last ? l.finish : l.next;
     next.disabled = false;
 
-    if (step === 0) {
-      const el = input('input', { id: 'q-name', value: s.name, placeholder: ctx.lang() === 'tr' ? 'Sevgili Ayşe' : 'Dear Emma',
-        maxLength: 40, autocomplete: 'off' });
-      el.addEventListener('input', () => { s.name = el.value; });
+    if (step === 0 || step === 2) {
+      const key = step === 0 ? 'name' : 'from';
+      const el = input('input', { id: `q-${key}`, value: s[key] || '', placeholder: l.placeholders[step], maxLength: 40, autocomplete: 'off' });
+      el.addEventListener('input', () => { s[key] = el.value; });
       body.append(el);
-    } else if (step === 1) {
+    } else {
       const el = input('input', { id: 'q-city', value: s.placeChosen ? s.place : '', autocomplete: 'off',
-        placeholder: ctx.lang() === 'tr' ? 'Şehir ara…' : 'Search a city…' });
+        placeholder: l.placeholders[1] });
       el.setAttribute('list', 'cities');
       el.addEventListener('input', validate);
       el.addEventListener('change', validate);
@@ -142,30 +145,8 @@ export function runQuiz(root, ctx) {
       chips.append(loc);
       body.append(el, chips);
       validate();
-    } else if (step === 2) {
-      const wrap = document.createElement('div');
-      wrap.className = 'choices';
-      for (const occ of ['christmas', 'newyear']) {
-        const [title, sub] = l[occ];
-        const b = input('button', { type: 'button', className: `choice ${occ}` });
-        b.innerHTML = '<span class="bauble" aria-hidden="true"></span><b></b><small></small>';
-        b.querySelector('b').textContent = title;
-        b.querySelector('small').textContent = sub;
-        b.setAttribute('aria-pressed', s.occasion === occ);
-        b.addEventListener('click', () => {
-          s.occasion = occ;
-          wrap.querySelectorAll('.choice').forEach((c) => c.setAttribute('aria-pressed', c === b));
-        });
-        b.addEventListener('dblclick', go);
-        wrap.append(b);
-      }
-      body.append(wrap);
-    } else {
-      const el = input('textarea', { id: 'q-msg', rows: 3, maxLength: 140, value: s.message ?? ctx.defaultMessage() });
-      el.addEventListener('input', () => { s.message = el.value; });
-      body.append(el);
     }
-    setTimeout(() => body.querySelector('input, textarea, .choice[aria-pressed="true"]')?.focus({ preventScroll: true }), 900);
+    setTimeout(() => body.querySelector('input')?.focus({ preventScroll: true }), 900);
   }
 
   function go() {
@@ -177,7 +158,7 @@ export function runQuiz(root, ctx) {
         Object.assign(ctx.state, { place: `${row[0]}, ${row[1]}`, lat: row[2], lon: row[3], tz: row[4], placeChosen: true });
       }
     }
-    if (step === 3) {
+    if (step === L().steps.length - 1) {
       quiz.classList.add('leaving');
       ctx.onDone();
       return;
@@ -194,6 +175,7 @@ export function runQuiz(root, ctx) {
     welcome.classList.add('leaving');
     setTimeout(() => {
       welcome.hidden = true;
+      if (custom) { custom.onStart(); return; }
       quiz.hidden = false;
       step = 0;
       renderStep();
