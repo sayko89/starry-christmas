@@ -52,7 +52,9 @@ Inspired by advent post boxes, the main flow is now a December of letters:
 
 No account and no server: the notes are compressed (deflate) into the part of the link after `#`,
 which browsers never send to a server. 24 full notes still fit in a link of about 3,000 characters.
-Opened letters are remembered on the recipient's device. Old card links (`?place=…`) still open as
+Opened letters are remembered on the recipient's device. Under the envelopes, the post box invites its reader to make a box of their own, so every
+letter can lead to another. Links shared on WhatsApp, Instagram or X show a preview card ([`assets/og.jpg`](assets/og.jpg),
+made from [`tools/og.html`](tools/og.html) over a real render of the sky). Old card links (`?place=…`) still open as
 single cards.
 
 <p align="center">

@@ -797,3 +797,20 @@ footer a { color: var(--gold); }
   .m-flap, .m-seal, .m-sheet, .m-lid, .m-gift .m-sheet, .m-glass b, .gift, .gift-lid, .glass, .glass i { animation: none; }
 }
 [data-world="classic"] { --red: #c8102e; --red-hi: #e0233f; --green: #1f6b45; --gold: #e8c063; }
+
+/* "Make your own": the post box invites its reader to send one too */
+.make-own {
+  display: flex; align-items: center; gap: 16px; width: min(100%, 980px); margin: 26px auto 8px; padding: 16px 18px;
+  border-radius: 20px; text-align: left; background: rgba(10,22,40,.72); backdrop-filter: blur(10px);
+  border: 1px solid rgba(232,192,99,.3); box-shadow: 0 18px 40px rgba(0,0,0,.35);
+}
+.make-own .postbox-mini svg { width: 46px; height: auto; display: block; }
+.make-own-words { flex: 1; }
+.make-own h3 { margin: 0 0 2px; font: 700 19px 'Playfair Display', serif; color: var(--cream); }
+.make-own p { margin: 0; font-size: 14px; color: rgba(246,239,225,.75); }
+.make-own a.primary { text-decoration: none; white-space: nowrap; }
+@media (max-width: 700px) {
+  .make-own { flex-wrap: wrap; justify-content: center; text-align: center; }
+  .make-own-words { flex-basis: 100%; order: 2; }
+  .make-own a.primary { order: 3; }
+}

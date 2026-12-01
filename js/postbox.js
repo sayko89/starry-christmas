@@ -64,6 +64,9 @@ export const P = {
     countdown: (x) => `Sıradaki mektuba ${x.d ? `${x.d} gün ` : ''}${x.h} sa ${x.m} dk`,
     countdownShort: (x) => (x.d ? `${x.d} g ${x.h} sa` : `${x.h} sa ${x.m} dk`),
     sampleTo: 'Ayşe', sampleFrom: 'Mehmet',
+    makeOwnTitle: 'Sen de birine 24 mektup hazırla',
+    makeOwnSub: 'Notlarını yaz, kutunu tasarla, tek linkle gönder. Kayıt yok, ücretsiz.',
+    makeOwn: 'Kendi kutunu hazırla',
   },
   en: {
     month: 'December',
@@ -123,6 +126,9 @@ export const P = {
     countdown: (x) => `Next letter in ${x.d ? `${x.d}d ` : ''}${x.h}h ${x.m}m`,
     countdownShort: (x) => (x.d ? `${x.d}d ${x.h}h` : `${x.h}h ${x.m}m`),
     sampleTo: 'Emma', sampleFrom: 'Daniel',
+    makeOwnTitle: 'Make 24 letters for someone too',
+    makeOwnSub: 'Write your notes, design the box, send one link. No sign-up, free.',
+    makeOwn: 'Make your own box',
   },
 };
 
@@ -364,7 +370,23 @@ export function createPostBox(ctx) {
       grid.append(b);
     }
     mailbox.append(head, grid);
+    if (!preview) mailbox.append(makeOwnCard());
     return latest;
+  }
+
+  /** Turns a recipient into a sender: the site without the box in the link. */
+  function makeOwnCard() {
+    const l = L();
+    const card = el('aside', 'make-own');
+    const words = el('div', 'make-own-words');
+    words.append(el('h3', null, l.makeOwnTitle), el('p', null, l.makeOwnSub));
+    const a = el('a', 'primary', l.makeOwn);
+    a.href = `${location.pathname}?lang=${ctx.lang()}`;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    const mini = el('div', 'postbox-mini'); mini.innerHTML = postBoxSVG(l.boxLabel);
+    card.append(mini, words, a);
+    return card;
   }
 
   function openLetter(day, envEl, sample = null) {

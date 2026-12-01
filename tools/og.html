@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- The link preview image (assets/og.png, 1200x630). Serve the repo and screenshot this page at 1200x630. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #050a16; }
+  .og { position: relative; width: 1200px; height: 630px; background: url(og-sky.jpg) center / cover; }
+  .og::before { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(5,10,22,.94) 0%, rgba(5,10,22,.82) 40%, rgba(5,10,22,.15) 72%, transparent),
+      linear-gradient(0deg, rgba(5,10,22,.7), transparent 40%); }
+  .words { position: absolute; left: 70px; top: 70px; width: 600px; color: var(--cream); }
+  .kick { font: 600 18px Inter; letter-spacing: .3em; color: var(--gold); text-transform: uppercase; }
+  h1 { margin: 10px 0 6px; font: 400 92px/1 'Great Vibes', cursive; color: #f7e3a1; text-shadow: 0 0 30px rgba(232,192,99,.4); }
+  p { margin: 0; font: italic 400 27px/1.4 'Playfair Display', serif; color: rgba(246,239,225,.92); }
+  .rule { display: flex; gap: 10px; margin: 26px 0 0; }
+  .rule i { width: 12px; height: 12px; border-radius: 50%; }
+  .url { position: absolute; left: 70px; bottom: 54px; font: 600 20px Inter; color: rgba(246,239,225,.75); letter-spacing: .04em; }
+  .box { position: absolute; right: 360px; bottom: 40px; width: 130px; filter: drop-shadow(0 14px 30px rgba(0,0,0,.6)); }
+  .box svg { width: 100%; height: auto; }
+  .envs { position: absolute; right: 70px; bottom: 60px; display: grid; grid-template-columns: repeat(3, 84px); gap: 26px 14px; }
+  .envs .env { animation: none; pointer-events: none; }
+  .envs .env:nth-child(2) { transform: rotate(-4deg); } .envs .env:nth-child(4) { transform: rotate(3deg); } .envs .env:nth-child(6) { transform: rotate(-2deg); }
+</style>
+</head>
+<body>
+<div class="og">
+  <div class="words">
+    <div class="kick">Aralık · 24 mektup</div>
+    <h1>Starry Christmas</h1>
+    <p>Sevdiğine her gün bir mektup gönder. Açtığı akşam, şehrinin üzerindeki gerçek gökyüzü.</p>
+    <div class="rule"><i style="background:var(--red)"></i><i style="background:var(--gold)"></i><i style="background:var(--green)"></i></div>
+  </div>
+  <div class="url">sayko89.github.io/starry-christmas</div>
+  <div class="box" id="box"></div>
+  <div class="envs" id="envs"></div>
+</div>
+<script type="module">
+  import { envelope, postBoxSVG } from '../js/advent.js';
+  document.getElementById('box').innerHTML = postBoxSVG('POSTA');
+  const envs = document.getElementById('envs');
+  [[1, 'opened'], [2, 'ready'], [3, 'ready'], [12, 'locked'], [18, 'locked'], [24, 'locked']].forEach(([d, st]) => {
+    const e = envelope(d, st, '');
+    envs.append(e);
+  });
+  await document.fonts.ready;
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
