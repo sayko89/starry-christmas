@@ -2,7 +2,7 @@ import { zonedTime } from './astro.js';
 import { computeSky, loadData } from './sky.js';
 import { Q, runQuiz, snowText } from './quiz.js';
 import { drawFinale } from './finale.js';
-import { DAYS, boxYear, decodeBox, skyMoment } from './advent.js';
+import { DAYS, STYLES, STYLE_KEYS, boxYear, decodeBox, skyMoment } from './advent.js';
 import { P, createPostBox, loadDraft } from './postbox.js';
 
 const T = {
@@ -94,6 +94,7 @@ const state = {
   from: '',
   notes: Array(DAYS).fill(''),
   view: null,             // { box, day }: the sky of one advent letter
+  opening: 'envelope', lock: 'daily', world: 'classic',   // the box's style, chosen in the composer
 };
 if (!state.year) state.year = defaultYear(state.occasion);
 
@@ -103,6 +104,7 @@ const draft = !shared && !boxCode ? loadDraft() : null;
 if (draft) {
   state.name = draft.to || '';
   state.from = draft.from || '';
+  for (const k of STYLE_KEYS) if (STYLES[k].includes(draft[k])) state[k] = draft[k];
   if (Array.isArray(draft.notes)) state.notes = Array.from({ length: DAYS }, (_, i) => draft.notes[i] || '');
 }
 let postbox = null;
@@ -554,6 +556,7 @@ async function startStage() {
       box = await decodeBox(boxCode);
       Object.assign(state, { lang: ['tr', 'en'].includes(params.get('lang')) ? params.get('lang') : box.lang === 'en' ? 'en' : 'tr', name: box.to, from: box.from, place: box.place,
         lat: box.lat, lon: box.lon, tz: box.tz, year: box.year, placeChosen: true });
+      stage.dataset.world = box.world;
       translate();
     } catch (err) {
       console.warn('Bad box link:', err);
@@ -576,7 +579,7 @@ async function startStage() {
       fillForm();
       setTimeout(() => { $('quiz').hidden = true; }, 400);
       backgroundSky({ year: boxYear(now()) }, 1);
-      setTimeout(() => postbox.showDesk(), 420);
+      setTimeout(() => postbox.showCompose(0), 420);
     },
   });
   try {

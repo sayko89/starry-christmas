@@ -12,7 +12,7 @@ test('a box survives the trip through the link', async () => {
   const text = await encodeBox(box);
   assert.match(text, /^[A-Za-z0-9_-]+$/, 'only URL-safe characters');
   const back = await decodeBox(text);
-  assert.deepEqual(back, box);
+  assert.deepEqual(back, { ...box, opening: 'envelope', lock: 'daily', world: 'classic' });
 });
 
 test('24 full notes still make a link of reasonable length', async () => {
@@ -46,4 +46,18 @@ test('the box is for this December until Christmas has passed', () => {
   assert.equal(boxYear(new Date(2026, 10, 30)), 2026);
   assert.equal(boxYear(new Date(2026, 11, 20)), 2026);
   assert.equal(boxYear(new Date(2026, 11, 27)), 2027);
+});
+
+test('styles survive the link, old links get defaults, open lock opens everything', async () => {
+  const { encodeBox: enc, decodeBox: dec, isOpen: open, untilParts } = await import('../js/advent.js');
+  const base = { to: 'A', from: 'B', place: 'Samsun, Türkiye', lat: 41.28, lon: 36.34, tz: 'Europe/Istanbul', year: 2026, lang: 'tr', notes: [] };
+  const box = await dec(await enc({ ...base, opening: 'globe', lock: 'open', world: 'aurora' }));
+  assert.equal(box.opening, 'globe');
+  assert.equal(box.lock, 'open');
+  assert.equal(box.world, 'aurora');
+  assert.ok(open(box, 24, new Date(2026, 10, 1)));
+  const plain = await dec(await enc(base));
+  assert.deepEqual([plain.opening, plain.lock, plain.world], ['envelope', 'daily', 'classic']);
+  assert.ok(!open(plain, 24, new Date(2026, 11, 23)));
+  assert.deepEqual(untilParts(new Date(2026, 11, 2), new Date(2026, 11, 1, 10, 30)), { d: 0, h: 13, m: 30 });
 });

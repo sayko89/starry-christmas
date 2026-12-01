@@ -62,6 +62,24 @@ export const NOTES = {
   ],
 };
 
+/**
+ * How the box looks and behaves, chosen in the composer (first of each list is the default):
+ * opening - how a letter opens; lock - when letters unlock; world - the colours of the box and letters.
+ */
+export const STYLES = {
+  opening: ['envelope', 'gift', 'globe'],
+  lock: ['daily', 'countdown', 'open'],
+  world: ['classic', 'aurora', 'silver'],
+};
+export const STYLE_KEYS = ['opening', 'lock', 'world'];
+
+/** Time until a moment, as { d, h, m } (never negative). */
+export function untilParts(target, now = new Date()) {
+  const ms = Math.max(0, target - now);
+  const m = Math.floor(ms / 60000);
+  return { d: Math.floor(m / 1440), h: Math.floor((m % 1440) / 60), m: m % 60 };
+}
+
 /** The December the box is for: this year, or next year once Christmas has passed. */
 export function boxYear(now = new Date()) {
   return now.getMonth() === 11 && now.getDate() > 25 ? now.getFullYear() + 1 : now.getFullYear();
@@ -74,7 +92,7 @@ export function skyMoment(box, day) {
 
 /** A letter opens on its own day, by the calendar of the device it is read on. */
 export function isOpen(box, day, now = new Date(), preview = false) {
-  if (preview) return true;
+  if (preview || box.lock === 'open') return true;
   return now >= new Date(box.year, 11, day);
 }
 
@@ -105,18 +123,21 @@ async function pipe(bytes, transform) {
 export async function encodeBox(box) {
   const notes = box.notes.map((n) => (n || '').trim());
   while (notes.length && !notes[notes.length - 1]) notes.pop(); // trailing empty notes cost nothing
-  const json = JSON.stringify([1, box.to, box.from, box.place, +(+box.lat).toFixed(3), +(+box.lon).toFixed(3),
-    box.tz, box.year, box.lang, notes]);
+  const style = STYLE_KEYS.map((k) => STYLES[k].indexOf(box[k]));
+  const json = JSON.stringify([2, box.to, box.from, box.place, +(+box.lat).toFixed(3), +(+box.lon).toFixed(3),
+    box.tz, box.year, box.lang, notes, ...style.map((i) => Math.max(0, i))]);
   return toB64url(await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw')));
 }
 
 /** String from the link -> box (throws if it is not a box). */
 export async function decodeBox(text) {
   const json = new TextDecoder().decode(await pipe(fromB64url(text), new DecompressionStream('deflate-raw')));
-  const [version, to, from, place, lat, lon, tz, year, lang, notes] = JSON.parse(json);
-  if (version !== 1) throw new Error('Unknown box version');
+  const [version, to, from, place, lat, lon, tz, year, lang, notes, ...style] = JSON.parse(json);
+  if (version !== 1 && version !== 2) throw new Error('Unknown box version');
   const all = Array.from({ length: DAYS }, (_, i) => notes[i] || '');
-  return { to, from, place, lat, lon, tz, year, lang, notes: all };
+  const box = { to, from, place, lat, lon, tz, year, lang, notes: all };
+  STYLE_KEYS.forEach((k, i) => { box[k] = STYLES[k][style[i] | 0] || STYLES[k][0]; });
+  return box;
 }
 
 /** A short id for a box, to remember on this device which letters have been opened. */

@@ -2,7 +2,7 @@
 // (24 envelopes that open one a day). Each letter carries a note and that night's real sky.
 
 import {
-  DAYS, NOTES, isOpen, noteFor, encodeBox, boxId, openedLetters, markOpened, envelope, postBoxSVG,
+  DAYS, NOTES, STYLES, STYLE_KEYS, untilParts, isOpen, noteFor, encodeBox, boxId, openedLetters, markOpened, envelope, postBoxSVG,
 } from './advent.js';
 
 export const P = {
@@ -39,6 +39,31 @@ export const P = {
     christmas: 'Mutlu Noeller',
     lock: 'Kilitli',
     badLink: 'Bu link açılamadı. Linkin tamamını kopyaladığından emin ol.',
+    composeKicker: 'Hediye bestecisi',
+    composeTitle: 'Kutunu tasarla',
+    composeSub: 'Mektupların nasıl açılacağını, ne zaman açılacağını ve hangi renklerde geleceğini seç.',
+    tabs: { opening: 'Açılış', lock: 'Kilit', world: 'Dünya' },
+    options: {
+      envelope: ['Zarf', 'Mühür kalkar, kapak açılır, mektup katlarından açılır.'],
+      gift: ['Hediye kutusu', 'Kurdele çözülür, kapak havalanır, mektup içinden yükselir.'],
+      globe: ['Kar küresi', 'Kar savrulur, mektup tanelerin arasından belirir.'],
+      daily: ['Her gün bir mektup', 'Her zarf kendi gününde açılır; acele yok.'],
+      countdown: ['Geri sayım', 'Her gün bir mektup, sıradakine kalan süre canlı sayılır.'],
+      open: ['Hepsi açık', 'Bütün mektuplar hemen okunabilir; geç kalanlar için.'],
+      classic: ['Klasik Noel', 'Kırmızı, altın ve çam yeşili.'],
+      aurora: ['Kuzey ışıkları', 'Zümrüt ve mor, kutup gecesi gibi.'],
+      silver: ['Gümüş kış', 'Buz mavisi, gümüş ve gece laciverti.'],
+    },
+    previewArrow: 'Önizle ↗',
+    chosen: 'Seçili',
+    toLetters: 'Mektuplara geç',
+    nextStep: 'Devam',
+    styleBtn: 'Stil',
+    lockBanner: 'Önizleme: alıcı kutuyu bugün böyle görecek.',
+    backTo: 'Geri dön',
+    countdown: (x) => `Sıradaki mektuba ${x.d ? `${x.d} gün ` : ''}${x.h} sa ${x.m} dk`,
+    countdownShort: (x) => (x.d ? `${x.d} g ${x.h} sa` : `${x.h} sa ${x.m} dk`),
+    sampleTo: 'Ayşe', sampleFrom: 'Mehmet',
   },
   en: {
     month: 'December',
@@ -73,6 +98,31 @@ export const P = {
     christmas: 'Merry Christmas',
     lock: 'Locked',
     badLink: 'This link could not be opened. Make sure the whole link was copied.',
+    composeKicker: 'Compose your gift',
+    composeTitle: 'Design the box',
+    composeSub: 'Choose how the letters open, when they unlock and the colours they arrive in.',
+    tabs: { opening: 'Opening', lock: 'Lock', world: 'World' },
+    options: {
+      envelope: ['Envelope', 'The seal lifts, the flap opens and the letter unfolds.'],
+      gift: ['Gift box', 'The ribbon unties, the lid flies off and the letter rises out.'],
+      globe: ['Snow globe', 'Snow swirls and the letter appears among the flakes.'],
+      daily: ['One a day', 'Each envelope opens on its own day. No rushing.'],
+      countdown: ['Countdown', 'One a day, with a live countdown to the next letter.'],
+      open: ['All open', 'Every letter can be read straight away, for late starters.'],
+      classic: ['Classic Christmas', 'Red, gold and pine green.'],
+      aurora: ['Northern lights', 'Emerald and violet, like a polar night.'],
+      silver: ['Silver winter', 'Ice blue, silver and midnight navy.'],
+    },
+    previewArrow: 'Preview ↗',
+    chosen: 'Chosen',
+    toLetters: 'Write the letters',
+    nextStep: 'Next',
+    styleBtn: 'Style',
+    lockBanner: 'Preview: this is how the box looks to them today.',
+    backTo: 'Go back',
+    countdown: (x) => `Next letter in ${x.d ? `${x.d}d ` : ''}${x.h}h ${x.m}m`,
+    countdownShort: (x) => (x.d ? `${x.d}d ${x.h}h` : `${x.h}h ${x.m}m`),
+    sampleTo: 'Emma', sampleFrom: 'Daniel',
   },
 };
 
@@ -118,7 +168,8 @@ export function loadDraft() {
 }
 function saveDraft(state) {
   try {
-    localStorage.setItem(DRAFT, JSON.stringify({ to: state.name, from: state.from, notes: state.notes }));
+    localStorage.setItem(DRAFT, JSON.stringify({ to: state.name, from: state.from, notes: state.notes,
+      opening: state.opening, lock: state.lock, world: state.world }));
   } catch { /* nothing to do */ }
 }
 
@@ -137,8 +188,14 @@ export function createPostBox(ctx) {
   const s = ctx.state;
   let mode = null;        // 'write' | 'box'
   let box = null;         // the box being read (recipient) or previewed (sender)
-  let preview = false;
+  let preview = false;    // false | 'all' (every letter open) | 'lock' (as the recipient would see it today)
   let link = '';
+  let returnTo = 'desk';  // where a preview goes back to
+  let tab = 0;            // composer step
+  let ticker = 0;         // countdown timer
+  const compose = el('section', 'screen advent', null); compose.id = 'advent-compose'; compose.hidden = true;
+  ctx.root.append(compose);
+  const setWorld = (w) => { ctx.root.dataset.world = w || 'classic'; };
 
   // --- the screens ---
   const desk = el('section', 'screen advent', null); desk.id = 'advent-desk'; desk.hidden = true;
@@ -149,7 +206,7 @@ export function createPostBox(ctx) {
 
   function boxFromState() {
     return { to: s.name.trim(), from: s.from.trim(), place: s.place, lat: s.lat, lon: s.lon, tz: s.tz,
-      year: ctx.year(), lang: s.lang, notes: s.notes.slice() };
+      year: ctx.year(), lang: s.lang, notes: s.notes.slice(), opening: s.opening, lock: s.lock, world: s.world };
   }
 
   // --- sender: the writing desk ---------------------------------------------------------------------
@@ -175,10 +232,12 @@ export function createPostBox(ctx) {
     const meter = el('span', 'meter'); meter.style.setProperty('--p', n / DAYS);
     count.prepend(meter);
     const prev = btn('secondary', l.preview);
-    prev.addEventListener('click', () => openBox(boxFromState(), { preview: true }));
+    prev.addEventListener('click', () => { returnTo = 'desk'; openBox(boxFromState(), { preview: 'all' }); });
+    const style = btn('secondary', l.styleBtn);
+    style.addEventListener('click', () => showCompose(0));
     const make = btn('primary', l.makeLink);
     make.addEventListener('click', makeLink);
-    bar.append(count, el('span', 'grow'), prev, make);
+    bar.append(count, el('span', 'grow'), style, prev, make);
     desk.append(head, grid, bar);
   }
 
@@ -257,12 +316,13 @@ export function createPostBox(ctx) {
     const l = L();
     const now = ctx.now();
     const opened = preview ? new Set() : openedLetters(box.id);
+    clearInterval(ticker);
     mailbox.textContent = '';
     if (preview) {
       const banner = el('div', 'preview-banner');
-      const back = btn('secondary', l.backToDesk);
-      back.addEventListener('click', () => { closeModal(); showDesk(); });
-      banner.append(el('span', null, l.previewBanner), back);
+      const back = btn('secondary', returnTo === 'compose' ? l.backTo : l.backToDesk);
+      back.addEventListener('click', () => { closeModal(); if (returnTo === 'compose') showCompose(tab); else showDesk(); });
+      banner.append(el('span', null, preview === 'all' ? l.previewBanner : l.lockBanner), back);
       mailbox.append(banner);
     }
     const head = el('header', 'advent-head box-head');
@@ -270,19 +330,36 @@ export function createPostBox(ctx) {
     const words = el('div', 'box-words');
     words.append(el('p', 'kicker', `${l.month} ${box.year}`), el('h2', 'advent-title', l.boxTitle(box.to)),
       el('p', 'sub', l.boxSub(box.from, box.place.split(',')[0])));
-    if (!preview && !isOpen(box, 1, now)) words.append(el('p', 'not-yet', l.notYet(box.year)));
+    if (preview !== 'all' && !isOpen(box, 1, now)) words.append(el('p', 'not-yet', l.notYet(box.year)));
+    let next = 0;
+    if (box.lock === 'countdown' && preview !== 'all') {
+      for (let d = 1; d <= DAYS && !next; d++) if (!isOpen(box, d, now)) next = d;
+      if (next) {
+        const target = new Date(box.year, 11, next);
+        const cd = el('p', 'countdown', l.countdown(untilParts(target, ctx.now())));
+        words.append(cd);
+        ticker = setInterval(() => {
+          if (!document.contains(cd)) { clearInterval(ticker); return; }
+          if (ctx.now() >= target) { renderBox(); return; }
+          cd.textContent = l.countdown(untilParts(target, ctx.now()));
+          const cap = mailbox.querySelector(`.env[data-day="${next}"] .env-caption`);
+          if (cap) cap.textContent = l.countdownShort(untilParts(target, ctx.now()));
+        }, 15000);
+      }
+    }
     head.append(pb, words);
     const grid = el('div', 'env-grid');
     let latest = 1;
     for (let d = 1; d <= DAYS; d++) {
-      const open = isOpen(box, d, now, preview);
+      const open = isOpen(box, d, now, preview === 'all');
       if (open) latest = d;
       const st = !open ? 'locked' : opened.has(d) ? 'opened' : 'ready';
-      const cap = st === 'locked' ? l.lock : st === 'ready' ? l.tapToOpen : l.dayName(d);
+      const cap = st === 'locked' ? (d === next ? l.countdownShort(untilParts(new Date(box.year, 11, d), now)) : l.lock) : st === 'ready' ? l.tapToOpen : l.dayName(d);
       const b = envelope(d, st, cap);
       b.setAttribute('aria-label', `${l.dayName(d)} · ${st === 'locked' ? l.opensOn(d) : cap}`);
       if (st === 'locked') b.title = l.opensOn(d);
       b.style.setProperty('--i', d);
+      if (d === next) b.classList.add('next');
       b.addEventListener('click', () => openLetter(d, b));
       grid.append(b);
     }
@@ -290,23 +367,25 @@ export function createPostBox(ctx) {
     return latest;
   }
 
-  function openLetter(day, envEl) {
+  function openLetter(day, envEl, sample = null) {
     const l = L();
-    if (!preview) markOpened(box.id, day);
-    if (envEl) {
+    const bx = sample || box;
+    if (!preview && !sample) markOpened(box.id, day);
+    const kind = bx.opening || 'envelope';
+    if (envEl && kind === 'envelope') {
       envEl.classList.remove('ready', 'locked');
       envEl.classList.add('opening');
-    }
-    const { sky, time } = ctx.letterSky(box, day);
+    } else if (envEl) envEl.classList.add('tapped');
+    const { sky, time } = ctx.letterSky(bx, day);
     const nf = new Intl.NumberFormat(ctx.lang());
     modal.textContent = '';
     modal.className = 'letter-modal reading';
     const card = el('div', 'letter paper unfold');
     const top = el('div', 'letter-top');
     top.append(el('span', 'letter-day', day === DAYS ? `${l.dayName(day)} · ${l.christmas}` : l.dayName(day)),
-      el('span', 'letter-year', String(box.year)));
-    const note = el('p', 'letter-note', noteFor(box, day));
-    const sign = el('p', 'letter-sign', box.from ? `— ${box.from}` : '');
+      el('span', 'letter-year', String(bx.year)));
+    const note = el('p', 'letter-note', noteFor(bx, day));
+    const sign = el('p', 'letter-sign', bx.from ? `— ${bx.from}` : '');
     const facts = el('div', 'letter-sky');
     const m = sky.moon;
     const pi = phaseIndex(m.phase, m.fraction);
@@ -315,7 +394,7 @@ export function createPostBox(ctx) {
     moonRow.append(icon, el('span', null, l.moonLine({
       up: m.alt > 0, phase: l.moonPhase[pi], lit: Math.round(m.fraction * 100), alt: Math.round(m.alt), dir: ctx.dirOf(m.az),
     })));
-    facts.append(el('p', 'sky-title', `${l.tonight} · ${box.place.split(',')[0]} · ${l.at(time)}`), moonRow);
+    facts.append(el('p', 'sky-title', `${l.tonight} · ${bx.place.split(',')[0]} · ${l.at(time)}`), moonRow);
     const b = sky.brightest;
     if (b) {
       const row = el('div', 'sky-row');
@@ -329,13 +408,151 @@ export function createPostBox(ctx) {
     facts.append(sr);
     const nav = el('div', 'letter-nav');
     const look = btn('primary', l.look);
-    look.addEventListener('click', () => { closeModal(); hideAll(); ctx.onLook(box, day); });
+    look.addEventListener('click', () => { closeModal(); hideAll(); ctx.onLook(bx, day); });
+    look.hidden = !!sample;
     const close = btn('secondary', l.close);
     close.addEventListener('click', closeModal);
     nav.append(close, el('span', 'grow'), look);
-    card.append(top, el('p', 'letter-dear', l.dear(box.to)), note, sign, facts, nav);
+    card.append(top, el('p', 'letter-dear', l.dear(bx.to)), note, sign, facts, nav);
     modal.append(card);
-    setTimeout(showModal, envEl ? 650 : 0);
+    playOpening(kind, envEl, card);
+  }
+
+  /** The moment between tapping and reading: an envelope opening, a gift box, or a snow globe. */
+  function playOpening(kind, envEl, card) {
+    if (kind === 'envelope') {
+      setTimeout(showModal, envEl ? 650 : 0);
+      return;
+    }
+    const letter = card;
+    letter.remove();
+    const stageEl = el('div', `opener opener-${kind}`);
+    if (kind === 'gift') {
+      stageEl.innerHTML = '<div class="gift"><div class="gift-lid"><i class="bow l"></i><i class="bow r"></i></div><div class="gift-box"></div></div><div class="gift-burst"></div>';
+    } else {
+      const flakes = Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 53) % 100}%;--d:${(i % 7) * 0.12}s;--s:${2 + (i % 4)}px"></i>`).join('');
+      stageEl.innerHTML = `<div class="globe"><div class="glass">${flakes}<span class="globe-tree"></span></div><div class="globe-base"></div></div>`;
+    }
+    modal.append(stageEl);
+    showModal();
+    setTimeout(() => {
+      stageEl.classList.add('done');
+      modal.append(letter);
+      letter.classList.add(kind === 'gift' ? 'rise' : 'fade-in');
+      setTimeout(() => stageEl.remove(), 900);
+    }, reduce() ? 0 : 1500);
+  }
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // --- sender: the composer ---------------------------------------------------------------------------
+
+  function miniDemo(key, value) {
+    const d = el('div', `mini mini-${key} mini-${value}`);
+    if (key === 'opening') {
+      d.innerHTML = value === 'envelope'
+        ? '<span class="m-env"><i class="m-flap"></i><i class="m-seal"></i><i class="m-sheet"></i></span>'
+        : value === 'gift'
+          ? '<span class="m-gift"><i class="m-lid"></i><i class="m-body"></i><i class="m-sheet"></i></span>'
+          : `<span class="m-globe"><i class="m-glass">${'<b></b>'.repeat(10)}</i><i class="m-base"></i></span>`;
+    } else if (key === 'lock') {
+      const states = value === 'open' ? ['o', 'o', 'o', 'o'] : ['o', 'o', 'n', 'l'];
+      d.innerHTML = `<span class="m-row">${states.map((x, i) => `<i class="m-env-s ${x}"><b>${i + 1}</b></i>`).join('')}</span>`
+        + (value === 'countdown' ? '<span class="m-clock">05:12:09</span>' : '');
+      if (value === 'countdown') {
+        let t = 5 * 3600 + 12 * 60 + 9;
+        const c = d.querySelector('.m-clock');
+        const iv = setInterval(() => {
+          if (!document.contains(c)) { clearInterval(iv); return; }
+          t = t > 0 ? t - 1 : 86399;
+          c.textContent = [t / 3600, (t / 60) % 60, t % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':');
+        }, 1000);
+      }
+    } else {
+      d.dataset.world = value;
+      d.innerHTML = '<span class="m-sw"><i style="background:var(--red)"></i><i style="background:var(--gold)"></i><i style="background:var(--green)"></i></span><span class="m-env-w"><i class="m-seal"></i></span>';
+    }
+    return d;
+  }
+
+  function renderCompose() {
+    const l = L();
+    const key = STYLE_KEYS[tab];
+    compose.textContent = '';
+    const head = el('header', 'advent-head');
+    head.append(el('p', 'kicker', `${l.composeKicker} · ${l.month} ${ctx.year()}`),
+      el('h2', 'advent-title', l.composeTitle), el('p', 'sub', l.composeSub));
+    const tabs = el('nav', 'compose-tabs');
+    STYLE_KEYS.forEach((k, i) => {
+      const t = btn(`compose-tab${i === tab ? ' on' : ''}${i < tab ? ' done' : ''}`, null);
+      t.append(el('b', null, String(i + 1)), el('span', null, l.tabs[k]), el('em', null, l.options[s[k]][0]));
+      t.addEventListener('click', () => { tab = i; renderCompose(); });
+      tabs.append(t);
+    });
+    const grid = el('div', 'style-grid');
+    for (const value of STYLES[key]) {
+      const [name, desc] = l.options[value];
+      const card = el('div', `style-card${s[key] === value ? ' on' : ''}`);
+      card.tabIndex = 0;
+      card.setAttribute('role', 'radio');
+      card.setAttribute('aria-checked', s[key] === value);
+      const choose = () => {
+        s[key] = value;
+        if (key === 'world') setWorld(value);
+        saveDraft(s);
+        renderCompose();
+      };
+      card.addEventListener('click', choose);
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
+      const pv = btn('preview-link', l.previewArrow);
+      pv.addEventListener('click', (e) => { e.stopPropagation(); previewStyle(key, value); });
+      const foot = el('div', 'style-foot');
+      foot.append(s[key] === value ? el('span', 'chosen', l.chosen) : el('span'), pv);
+      card.append(miniDemo(key, value), el('h3', null, name), el('p', null, desc), foot);
+      grid.append(card);
+    }
+    const bar = el('div', 'advent-bar');
+    if (tab > 0) {
+      const back = btn('secondary', l.back);
+      back.addEventListener('click', () => { tab--; renderCompose(); });
+      bar.append(back);
+    }
+    bar.append(el('span', 'grow'));
+    const next = btn('primary', tab < STYLE_KEYS.length - 1 ? l.nextStep : l.toLetters);
+    next.addEventListener('click', () => { if (tab < STYLE_KEYS.length - 1) { tab++; renderCompose(); } else showDesk(); });
+    bar.append(next);
+    compose.append(head, tabs, grid, bar);
+  }
+
+  function sampleBox(over) {
+    const l = L();
+    const b = boxFromState();
+    return { ...b, to: b.to || l.sampleTo, from: b.from || l.sampleFrom, ...over };
+  }
+
+  function previewStyle(key, value) {
+    if (key === 'lock') {
+      returnTo = 'compose';
+      openBox(sampleBox({ lock: value }), { preview: 'lock' });
+      return;
+    }
+    const b = sampleBox({ [key]: value });
+    if (key === 'world') setWorld(value);
+    const restore = () => setWorld(s.world);
+    modalOnClose = restore;
+    openLetter(1, null, b);
+  }
+  let modalOnClose = null;
+
+  function showCompose(step = 0) {
+    mode = 'write';
+    preview = false;
+    tab = step;
+    hideAll();
+    setWorld(s.world);
+    renderCompose();
+    compose.hidden = false;
+    compose.scrollTop = 0;
+    requestAnimationFrame(() => compose.classList.add('shown'));
   }
 
   // --- plumbing ---------------------------------------------------------------------------------------
@@ -347,6 +564,8 @@ export function createPostBox(ctx) {
   function closeModal() {
     modal.classList.remove('shown');
     modal.hidden = true;
+    if (modalOnClose) { modalOnClose(); modalOnClose = null; }
+    if (!compose.hidden) return;
     if (mode === 'write') renderDesk();
     else if (mode === 'box' && !mailbox.hidden) renderBox();
   }
@@ -354,6 +573,9 @@ export function createPostBox(ctx) {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
   function hideAll() {
+    clearInterval(ticker);
+    compose.hidden = true;
+    compose.classList.remove('shown');
     desk.hidden = true;
     mailbox.hidden = true;
     desk.classList.remove('shown');
@@ -373,6 +595,7 @@ export function createPostBox(ctx) {
     mode = 'box';
     preview = pv;
     box = { ...b, id: code ? boxId(code) : 'preview' };
+    setWorld(box.world);
     hideAll();
     ctx.onBackground(box, renderBox());
     mailbox.hidden = false;
@@ -382,6 +605,7 @@ export function createPostBox(ctx) {
 
   return {
     showDesk,
+    showCompose,
     openBox,
     /** Back from a letter's sky to wherever the reader was. */
     back() {
@@ -393,6 +617,7 @@ export function createPostBox(ctx) {
     refresh() {
       if (!desk.hidden) renderDesk();
       if (!mailbox.hidden) renderBox();
+      if (!compose.hidden) renderCompose();
     },
     badLink() {
       mode = 'box';

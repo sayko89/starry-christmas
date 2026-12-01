@@ -11,7 +11,7 @@
   <a href="https://sayko89.github.io/starry-christmas/"><img alt="Live: write the letters" src="https://img.shields.io/badge/live-write%20the%20letters-c8102e?style=flat-square"></a>
   <img alt="Stars: 61,816" src="https://img.shields.io/badge/stars-61%2C816-1f6b45?style=flat-square">
   <img alt="Milky Way: Gaia EDR3" src="https://img.shields.io/badge/Milky%20Way-Gaia%20EDR3-b8862f?style=flat-square">
-  <img alt="Tests: 17 passing" src="https://img.shields.io/badge/tests-17%20passing-1f6b45?style=flat-square">
+  <img alt="Tests: 18 passing" src="https://img.shields.io/badge/tests-18%20passing-1f6b45?style=flat-square">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-c8102e?style=flat-square">
 </p>
 
@@ -46,7 +46,8 @@ Inspired by advent post boxes, the main flow is now a December of letters:
 
 | Who | What happens |
 |---|---|
-| **Sender** | Answers three questions (who, which city, whose name to sign), then sits at a *writing desk* of 24 airmail envelopes, one per day from 1 to 24 December. Tapping an envelope opens a lined letter for that day's note (up to 280 characters). Envelopes left empty get a warm ready-made note. *Preview* shows the box exactly as the recipient will see it; *Create the link* packs everything into one link. Drafts are kept on the device. |
+| **Composer** | Like a digital gift composer, the sender designs the box first, choosing from preview cards in three steps. Each card has a small live demo and a *Preview ↗* button. **Opening:** an envelope, a gift box whose lid flies off, or a snow globe. **Lock:** one letter a day, a countdown to the next letter, or all open. **World:** Classic Christmas (red, gold, pine green), Northern lights (emerald and violet) or Silver winter (ice blue and silver). The choices travel in the link. |
+| **Sender** | Answers three questions (who, which city, whose name to sign), designs the box, then sits at a *writing desk* of 24 airmail envelopes, one per day from 1 to 24 December. Tapping an envelope opens a lined letter for that day's note (up to 280 characters). Envelopes left empty get a warm ready-made note. *Preview* shows the box exactly as the recipient will see it; *Create the link* packs everything into one link. Drafts are kept on the device. |
 | **Recipient** | Opens the link, flies down the Christmas street, and finds a red pillar post box with 24 envelopes. Each one unlocks on its own day by the recipient's calendar; until then it stays sealed and grey. Opening a letter unfolds the note, signed by the sender, with *what is in that night's sky* over their city at 21:00: the Moon's phase (drawn), how much of it is lit and where it is, the brightest light of the night, and how many stars the eye can see. *Look at the sky* turns the camera to that very sky, names and all, with the letter written underneath; it downloads as a PNG. The 24th letter is the sky of Christmas midnight. |
 
 No account and no server: the notes are compressed (deflate) into the part of the link after `#`,
@@ -118,7 +119,7 @@ picture there. The Moon's phase and the planets come from
 
 ### Tested against known answers
 
-`npm test` (17 tests) checks the formulas against the worked examples in Meeus (sidereal time,
+`npm test` (18 tests) checks the formulas against the worked examples in Meeus (sidereal time,
 precession) and against Astronomy Engine, an independent full-precision library: for six bright stars
 seen from Samsun, New York, Sydney and Tromsø, the positions agree to within **0.05°**, a tenth of the
 Moon's width. It also checks that the packed 61,816-star file decodes correctly (Sirius first,
@@ -137,7 +138,7 @@ days get ready-made notes and that each letter unlocks on the right day.
 | [`js/intro.js`](js/intro.js) | The 3D scene: the town, the real sky and its names, the camera, the PNG still |
 | [`js/quiz.js`](js/quiz.js) | The welcome line and the three questions, with letters falling like snow |
 | [`js/advent.js`](js/advent.js) | The post box itself: ready-made notes, which day's sky, when a letter unlocks, packing it into a link, envelopes |
-| [`js/postbox.js`](js/postbox.js) | The writing desk, the recipient's post box, the letters and their night-sky facts |
+| [`js/postbox.js`](js/postbox.js) | The composer, the writing desk, the recipient's post box, the openings, the letters and their night-sky facts |
 | [`js/app.js`](js/app.js) | The flow, framing, data panel, edit panel, Turkish/English text, sharing |
 | [`js/finale.js`](js/finale.js) | Draws the names, numbers and words onto the PNG |
 | [`tools/build_data.py`](tools/build_data.py) | Builds `data/` from the open catalogues, including the packed `stars-deep.bin` |
