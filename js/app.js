@@ -557,6 +557,7 @@ async function startStage() {
       Object.assign(state, { lang: ['tr', 'en'].includes(params.get('lang')) ? params.get('lang') : box.lang === 'en' ? 'en' : 'tr', name: box.to, from: box.from, place: box.place,
         lat: box.lat, lon: box.lon, tz: box.tz, year: box.year, placeChosen: true });
       stage.dataset.world = box.world;
+      document.documentElement.dataset.world = box.world;
       translate();
     } catch (err) {
       console.warn('Bad box link:', err);

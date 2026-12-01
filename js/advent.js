@@ -168,47 +168,5 @@ export function markOpened(id, day) {
 
 // --- Drawing envelopes and the post box ---------------------------------------------------------------
 
-/**
- * One envelope, seen from the back: airmail border in red and green, a flap with a red wax seal
- * carrying the day, a stamp and a postmark. state: locked | ready | opened | written | empty.
- */
-export function envelope(day, state, caption = '') {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = `env ${state}`;
-  b.dataset.day = day;
-  b.disabled = state === 'locked';
-  b.innerHTML = `
-    <span class="env-paper">
-      <span class="env-stamp" aria-hidden="true"><i></i></span>
-      <span class="env-postmark" aria-hidden="true"></span>
-      <span class="env-flap" aria-hidden="true"></span>
-      <span class="env-seal"><b></b></span>
-      <span class="env-caption"></span>
-    </span>`;
-  b.querySelector('.env-seal b').textContent = day;
-  b.querySelector('.env-caption').textContent = caption;
-  return b;
-}
-
-/** A red pillar post box with snow on top, drawn as SVG. */
-export function postBoxSVG(label) {
-  return `
-  <svg class="postbox" viewBox="0 0 140 190" role="img" aria-label="${label}">
-    <defs>
-      <linearGradient id="pb-red" x1="0" x2="1"><stop offset="0" stop-color="#7a0718"/><stop offset=".35" stop-color="#d0122f"/><stop offset=".7" stop-color="#b30f2a"/><stop offset="1" stop-color="#6b0615"/></linearGradient>
-      <linearGradient id="pb-gold" x1="0" x2="1"><stop offset="0" stop-color="#a8782c"/><stop offset=".5" stop-color="#f6dc8e"/><stop offset="1" stop-color="#a8782c"/></linearGradient>
-    </defs>
-    <rect x="30" y="170" width="80" height="14" rx="3" fill="#3a0a12"/>
-    <rect x="34" y="52" width="72" height="122" rx="6" fill="url(#pb-red)"/>
-    <path d="M30 56 Q70 4 110 56 Z" fill="url(#pb-red)"/>
-    <rect x="28" y="52" width="84" height="10" rx="3" fill="#8e0b20"/>
-    <rect x="46" y="74" width="48" height="8" rx="4" fill="#2a0309"/>
-    <rect x="44" y="92" width="52" height="22" rx="3" fill="#f4ecda"/>
-    <text x="70" y="107" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" letter-spacing="2" fill="#8e0b20">${label}</text>
-    <circle cx="70" cy="140" r="11" fill="none" stroke="url(#pb-gold)" stroke-width="2.5"/>
-    <path d="M70 132 l2.4 5.4 5.8.5-4.4 3.8 1.4 5.7-5.2-3.1-5.2 3.1 1.4-5.7-4.4-3.8 5.8-.5z" fill="url(#pb-gold)"/>
-    <path d="M26 54 Q36 40 48 44 Q60 30 74 36 Q90 28 100 42 Q112 42 114 54 Q96 50 82 54 Q64 48 46 55 Q36 50 26 54Z" fill="#eef3fb"/>
-    <path d="M34 174 Q50 168 70 172 Q92 167 106 174Z" fill="#eef3fb"/>
-  </svg>`;
-}
+// The drawings themselves live in art.js.
+export { envelope, postBoxSVG } from './art.js';

@@ -4,6 +4,7 @@
 import {
   DAYS, NOTES, STYLES, STYLE_KEYS, untilParts, isOpen, noteFor, encodeBox, boxId, openedLetters, markOpened, envelope, postBoxSVG,
 } from './advent.js';
+import { sealSVG, giftSVG, globeSVG, hollySVG } from './art.js';
 
 export const P = {
   tr: {
@@ -51,7 +52,7 @@ export const P = {
       countdown: ['Geri sayım', 'Her gün bir mektup, sıradakine kalan süre canlı sayılır.'],
       open: ['Hepsi açık', 'Bütün mektuplar hemen okunabilir; geç kalanlar için.'],
       classic: ['Klasik Noel', 'Kırmızı, altın ve çam yeşili.'],
-      aurora: ['Kuzey ışıkları', 'Zümrüt ve mor, kutup gecesi gibi.'],
+      aurora: ['Kuzey ışıkları', 'Zümrüt yeşili ve buz mavisi, kutup gecesi gibi.'],
       silver: ['Gümüş kış', 'Buz mavisi, gümüş ve gece laciverti.'],
     },
     previewArrow: 'Önizle ↗',
@@ -64,6 +65,9 @@ export const P = {
     countdown: (x) => `Sıradaki mektuba ${x.d ? `${x.d} gün ` : ''}${x.h} sa ${x.m} dk`,
     countdownShort: (x) => (x.d ? `${x.d} g ${x.h} sa` : `${x.h} sa ${x.m} dk`),
     sampleTo: 'Ayşe', sampleFrom: 'Mehmet',
+    mark: (city) => `${city.slice(0, 11).toLocaleUpperCase('tr')} · NOEL POSTASI ·`,
+    plate: (d) => `${d} ARALIK`,
+    clockCap: 'gün · saat · dakika',
     makeOwnTitle: 'Sen de birine 24 mektup hazırla',
     makeOwnSub: 'Notlarını yaz, kutunu tasarla, tek linkle gönder. Kayıt yok, ücretsiz.',
     makeOwn: 'Kendi kutunu hazırla',
@@ -113,7 +117,7 @@ export const P = {
       countdown: ['Countdown', 'One a day, with a live countdown to the next letter.'],
       open: ['All open', 'Every letter can be read straight away, for late starters.'],
       classic: ['Classic Christmas', 'Red, gold and pine green.'],
-      aurora: ['Northern lights', 'Emerald and violet, like a polar night.'],
+      aurora: ['Northern lights', 'Emerald and ice blue, like a polar night.'],
       silver: ['Silver winter', 'Ice blue, silver and midnight navy.'],
     },
     previewArrow: 'Preview ↗',
@@ -126,6 +130,9 @@ export const P = {
     countdown: (x) => `Next letter in ${x.d ? `${x.d}d ` : ''}${x.h}h ${x.m}m`,
     countdownShort: (x) => (x.d ? `${x.d}d ${x.h}h` : `${x.h}h ${x.m}m`),
     sampleTo: 'Emma', sampleFrom: 'Daniel',
+    mark: (city) => `${city.slice(0, 11).toUpperCase()} · CHRISTMAS POST ·`,
+    plate: (d) => `${d} DECEMBER`,
+    clockCap: 'days · hours · minutes',
     makeOwnTitle: 'Make 24 letters for someone too',
     makeOwnSub: 'Write your notes, design the box, send one link. No sign-up, free.',
     makeOwn: 'Make your own box',
@@ -201,7 +208,7 @@ export function createPostBox(ctx) {
   let ticker = 0;         // countdown timer
   const compose = el('section', 'screen advent', null); compose.id = 'advent-compose'; compose.hidden = true;
   ctx.root.append(compose);
-  const setWorld = (w) => { ctx.root.dataset.world = w || 'classic'; };
+  const setWorld = (w) => { ctx.root.dataset.world = w || 'classic'; document.documentElement.dataset.world = w || 'classic'; };
 
   // --- the screens ---
   const desk = el('section', 'screen advent', null); desk.id = 'advent-desk'; desk.hidden = true;
@@ -226,7 +233,7 @@ export function createPostBox(ctx) {
     const grid = el('div', 'env-grid');
     for (let d = 1; d <= DAYS; d++) {
       const own = (s.notes[d - 1] || '').trim();
-      const b = envelope(d, own ? 'written' : 'empty', own ? l.filled : l.ready);
+      const b = envelope(d, own ? 'written' : 'empty', own ? l.filled : l.ready, { mark: l.mark((s.place || '').split(',')[0]) });
       b.setAttribute('aria-label', `${l.dayName(d)} · ${own ? l.filled : l.ready}`);
       b.style.setProperty('--i', d);
       b.addEventListener('click', () => openWriter(d));
@@ -275,6 +282,7 @@ export function createPostBox(ctx) {
     done.addEventListener('click', closeModal);
     nav.append(prev, next, el('span', 'grow'), done);
     card.append(top, dear, ta, meta, nav);
+    card.insertAdjacentHTML('afterbegin', hollySVG('letter-holly'));
     modal.append(card);
     showModal();
     setTimeout(() => ta.focus({ preventScroll: true }), 60);
@@ -361,7 +369,7 @@ export function createPostBox(ctx) {
       if (open) latest = d;
       const st = !open ? 'locked' : opened.has(d) ? 'opened' : 'ready';
       const cap = st === 'locked' ? (d === next ? l.countdownShort(untilParts(new Date(box.year, 11, d), now)) : l.lock) : st === 'ready' ? l.tapToOpen : l.dayName(d);
-      const b = envelope(d, st, cap);
+      const b = envelope(d, st, cap, { mark: l.mark(box.place.split(',')[0]) });
       b.setAttribute('aria-label', `${l.dayName(d)} · ${st === 'locked' ? l.opensOn(d) : cap}`);
       if (st === 'locked') b.title = l.opensOn(d);
       b.style.setProperty('--i', d);
@@ -436,62 +444,76 @@ export function createPostBox(ctx) {
     close.addEventListener('click', closeModal);
     nav.append(close, el('span', 'grow'), look);
     card.append(top, el('p', 'letter-dear', l.dear(bx.to)), note, sign, facts, nav);
+    card.insertAdjacentHTML('afterbegin', hollySVG('letter-holly'));
     modal.append(card);
-    playOpening(kind, envEl, card);
+    playOpening(kind, envEl, card, bx, day);
   }
 
   /** The moment between tapping and reading: an envelope opening, a gift box, or a snow globe. */
-  function playOpening(kind, envEl, card) {
-    if (kind === 'envelope') {
-      setTimeout(showModal, envEl ? 650 : 0);
+  function playOpening(kind, envEl, card, bx, day) {
+    if (kind === 'envelope' || reduce()) {
+      setTimeout(showModal, envEl && kind === 'envelope' && !reduce() ? 750 : 0);
       return;
     }
-    const letter = card;
-    letter.remove();
+    const l = L();
+    card.remove();
     const stageEl = el('div', `opener opener-${kind}`);
     if (kind === 'gift') {
-      stageEl.innerHTML = '<div class="gift"><div class="gift-lid"><i class="bow l"></i><i class="bow r"></i></div><div class="gift-box"></div></div><div class="gift-burst"></div>';
+      const sparks = Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * Math.PI * 2, r = 120 + (i % 4) * 40;
+        return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r - 60)}px;--d:${(2.05 + (i % 5) * .06).toFixed(2)}s"></i>`;
+      }).join('');
+      stageEl.innerHTML = `<div class="rays"></div><div class="sparks">${sparks}</div>${giftSVG(bx.to)}`;
     } else {
-      const flakes = Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 53) % 100}%;--d:${(i % 7) * 0.12}s;--s:${2 + (i % 4)}px"></i>`).join('');
-      stageEl.innerHTML = `<div class="globe"><div class="glass">${flakes}<span class="globe-tree"></span></div><div class="globe-base"></div></div>`;
+      stageEl.innerHTML = `<div class="globe-light"></div>${globeSVG(l.plate(day))}`;
     }
     modal.append(stageEl);
     showModal();
     setTimeout(() => {
       stageEl.classList.add('done');
-      modal.append(letter);
-      letter.classList.add(kind === 'gift' ? 'rise' : 'fade-in');
+      modal.append(card);
+      card.classList.remove('unfold');
+      card.classList.add(kind === 'gift' ? 'rise' : 'fade-in');
       setTimeout(() => stageEl.remove(), 900);
-    }, reduce() ? 0 : 1500);
+    }, kind === 'gift' ? 2700 : 2400);
   }
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // --- sender: the composer ---------------------------------------------------------------------------
 
+  /** A small envelope for the composer's scenes: o opened, r ready, l locked. */
+  function miniEnv(day, cls = '', seal = null) {
+    return `<span class="menv ${cls}"><span class="env-paper"><span class="env-letter"></span><span class="env-flap"></span>
+      <span class="env-seal">${seal || sealSVG(day)}</span></span></span>`;
+  }
+
   function miniDemo(key, value) {
+    const l = L();
     const d = el('div', `mini mini-${key} mini-${value}`);
+    let html = '';
     if (key === 'opening') {
-      d.innerHTML = value === 'envelope'
-        ? '<span class="m-env"><i class="m-flap"></i><i class="m-seal"></i><i class="m-sheet"></i></span>'
-        : value === 'gift'
-          ? '<span class="m-gift"><i class="m-lid"></i><i class="m-body"></i><i class="m-sheet"></i></span>'
-          : `<span class="m-globe"><i class="m-glass">${'<b></b>'.repeat(10)}</i><i class="m-base"></i></span>`;
+      html = value === 'envelope' ? miniEnv(1)
+        : value === 'gift' ? giftSVG('')
+          : globeSVG(l.plate(1));
     } else if (key === 'lock') {
-      const states = value === 'open' ? ['o', 'o', 'o', 'o'] : ['o', 'o', 'n', 'l'];
-      d.innerHTML = `<span class="m-row">${states.map((x, i) => `<i class="m-env-s ${x}"><b>${i + 1}</b></i>`).join('')}</span>`
-        + (value === 'countdown' ? '<span class="m-clock">05:12:09</span>' : '');
-      if (value === 'countdown') {
-        let t = 5 * 3600 + 12 * 60 + 9;
-        const c = d.querySelector('.m-clock');
-        const iv = setInterval(() => {
-          if (!document.contains(c)) { clearInterval(iv); return; }
-          t = t > 0 ? t - 1 : 86399;
-          c.textContent = [t / 3600, (t / 60) % 60, t % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':');
-        }, 1000);
-      }
+      if (value === 'open') html = `<span class="m-row">${[1, 2, 3, 4].map((n) => miniEnv(n, 'o')).join('')}</span>`;
+      else if (value === 'daily') html = `<span class="m-row">${miniEnv(1, 'o')}${miniEnv(2, 'o')}${miniEnv(3, 'r')}${miniEnv(4, 'l')}</span>`;
+      else html = `<span class="flip"><span><i>0</i><i>1</i></span><b>:</b><span><i>0</i><i>5</i></span><b>:</b><span><i>4</i><i>2</i></span></span><span class="flip-cap">${l.clockCap}</span>`;
     } else {
       d.dataset.world = value;
-      d.innerHTML = '<span class="m-sw"><i style="background:var(--red)"></i><i style="background:var(--gold)"></i><i style="background:var(--green)"></i></span><span class="m-env-w"><i class="m-seal"></i></span>';
+      html = `<span class="baubles"><i style="background:var(--red-hi)"></i><i style="background:var(--gold)"></i><i style="background:var(--green)"></i></span>
+        ${miniEnv(1, '', '<span class="css-seal"></span>')}`;
+    }
+    d.innerHTML = `${html}<span class="snowfall"></span>`;
+    if (key === 'lock' && value === 'countdown') {
+      let t = 1 * 1440 + 5 * 60 + 42;
+      const digits = d.querySelectorAll('.flip i');
+      const iv = setInterval(() => {
+        if (!document.contains(d)) { clearInterval(iv); return; }
+        t = t > 0 ? t - 1 : 1440 * 3;
+        const v = [Math.floor(t / 1440), Math.floor((t % 1440) / 60), t % 60].map((x) => String(x).padStart(2, '0')).join('');
+        digits.forEach((g, i) => { if (g.textContent !== v[i]) g.textContent = v[i]; });
+      }, 1200);
     }
     return d;
   }

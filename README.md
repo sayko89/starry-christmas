@@ -63,7 +63,7 @@ live demo and a *Preview ↗* button that plays it on a sample letter.
 |---|---|
 | **Opening** | *Envelope* — the seal lifts and the letter unfolds · *Gift box* — it shakes, the lid flies off, the letter rises out · *Snow globe* — snow swirls and the letter appears among the flakes |
 | **Lock** | *One a day* · *Countdown* — a live timer to the next letter · *All open* — for late starters |
-| **World** | *Classic Christmas* (red, gold, pine) · *Northern lights* (emerald, violet) · *Silver winter* (ice blue, silver) |
+| **World** | *Classic Christmas* (red, gold, pine) · *Northern lights* (emerald, ice blue) · *Silver winter* (ice blue, silver) |
 
 **3. The writing desk.** 24 airmail envelopes. Tap one to write that day's note on lined paper (up
 to 280 characters), with previous / next to move along. Empty days get a warm ready-made note, so
@@ -182,6 +182,7 @@ days get ready-made notes and that each letter unlocks on the right day.
 | [`js/intro.js`](js/intro.js) | The 3D scene: the town, the real sky and its names, the camera, the PNG still |
 | [`js/quiz.js`](js/quiz.js) | The welcome line and the three questions, with letters falling like snow |
 | [`js/advent.js`](js/advent.js) | The post box itself: ready-made notes, which day's sky, when a letter unlocks, packing it into a link, envelopes |
+| [`js/art.js`](js/art.js) | The drawings, as SVG: envelopes with wax seals, eight illustrated stamps (holly, fir, bauble, candle, bell, star, cottage, snowflake) and postmarks, the pillar box, the gift box and the snow globe |
 | [`js/postbox.js`](js/postbox.js) | The composer, the writing desk, the recipient's post box, the openings, the letters and their night-sky facts |
 | [`js/app.js`](js/app.js) | The flow (sender, recipient, old card links), framing, data panel, Turkish/English text |
 | [`js/finale.js`](js/finale.js) | Draws the names, numbers and words onto the PNG |
