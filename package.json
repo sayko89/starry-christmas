@@ -1,7 +1,7 @@
 {
   "name": "starry-christmas",
   "version": "1.0.0",
-  "description": "A Christmas card with the real night sky over your city at midnight",
+  "description": "A starry advent post box: 24 letters, each with a note and the real night sky over the recipient's city",
   "type": "module",
   "private": true,
   "scripts": {
